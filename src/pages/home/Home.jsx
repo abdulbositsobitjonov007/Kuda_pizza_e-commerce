@@ -12,13 +12,23 @@ import { Pagination, Autoplay } from 'swiper/modules';
 import Card from '../../components/Card';
 import useGet from '../../hooks/useGet';
 import { CartContext } from '../../context/ChangeCart';
+import { HomeSkeleton } from '../../components/Loader';
+import ProductModal from '../../components/ProductModal';
+import ProductBadges from '../../components/ProductBadges';
+import { FiStar } from 'react-icons/fi';
+import { LazyLoadImage } from 'react-lazy-load-image-component';
 
 function Home() {
 
     const { cart, increase, decrease, addToCart } = useContext(CartContext);
-    const { data: categories } = useGet("categories");
-    const { data: products } = useGet("products");
-    const [selectedCategory, setSelectedCategory] = useState("2");
+    const { data: categories, loading: categoriesLoading } = useGet("categories");
+    const { data: products, loading: productsLoading } = useGet("products");
+    const [selectedCategory, setSelectedCategory] = useState("1");
+    const [selectedProduct, setSelectedProduct] = useState(null);
+
+    if (categoriesLoading || productsLoading) {
+        return <HomeSkeleton />;
+    }
 
 
 
@@ -26,11 +36,15 @@ function Home() {
         <section className='py-7.5 relative px-5'>
             <div className='container mx-auto'>
                 {/* {Categories} */}
-                <div className='flex items-center justify-between overflow-x-scroll gap-5'>
+                <div className='flex lg:grid lg:grid-cols-7 gap-3 sm:gap-4 overflow-x-auto lg:overflow-visible scrollbar-hide pb-1'>
                     {categories.map((el) => (
-                        <div onClick={() => setSelectedCategory(el.id)} key={el.id} className='flex flex-col shrink-0 cursor-pointer items-center bg-white w-33.75 h-26 justify-center border border-gray-300 rounded-lg'>
-                            <img src={el.icon} alt={el.title} className='w-8 h-8 object-cover' />
-                            <h3 className='text-lg mt-2'>{el.title}</h3>
+                        <div
+                            onClick={() => setSelectedCategory(el.id)}
+                            key={el.id}
+                            className={`flex flex-col cursor-pointer shrink-0 lg:shrink items-center bg-white w-28 sm:w-32 lg:w-full h-22 sm:h-25 px-2 justify-center border rounded-lg transition-colors ${selectedCategory === el.id ? 'border-[#FF7010] text-[#FF7010]' : 'border-gray-300 hover:border-gray-400'}`}
+                        >
+                            <LazyLoadImage src={el.categoryImg} alt={el.categoryName} effect="blur" className='w-8 h-8 object-contain' />
+                            <h3 className='text-sm sm:text-base font-medium mt-2 text-center line-clamp-1'>{el.categoryName}</h3>
                         </div>
                     ))}
                 </div>
@@ -70,7 +84,7 @@ function Home() {
                     >
                         {products.filter((res) => res.categoryId === selectedCategory).map((product) => (
                             <SwiperSlide key={product.id}>
-                                <Card addToCart={addToCart} increase={increase} decrease={decrease} {...product} />
+                                <Card addToCart={() => addToCart(product)} increase={increase} decrease={decrease} onSelect={() => setSelectedProduct(product)} {...product} />
                             </SwiperSlide>
                         ))}
                     </Swiper>
@@ -78,13 +92,13 @@ function Home() {
 
                 </div>
                 {/* {Check Delivery} */}
-                <div className='bg-white flex flex-col md:flex-row gap-5 md:gap-7 md:items-center rounded-lg border border-gray-300 p-5 mt-10'>
+                {/* <div className='bg-white flex flex-col md:flex-row gap-5 md:gap-7 md:items-center rounded-lg border border-gray-300 p-5 mt-10'>
                     <h1 className='text-[18px]  whitespace-nowrap'>Проверить адрес доставки</h1>
                     <div className='flex gap-5 w-full'>
-                        <span className='flex w-full'><img className='border px-3.5 border-gray-300 border-r-0 rounded-l-md' src="/Location.svg" alt="" /><input className='outline-none border border-l-0 rounded-l-none border-gray-300 h-12 rounded-md  w-full' placeholder='Адрес' type="text" /></span>
+                        <span className='flex w-full'><img className='border px-3.5 py-2 border-gray-300 border-r-0 rounded-l-md' src="/Location.svg" alt="" /><input className='outline-none border border-l-0 rounded-l-none border-gray-300 h-12 rounded-md  w-full' placeholder='Адрес' type="text" /></span>
                         <button className='bg-[#FF7010] cursor-pointer max-w-27 md:max-w-37.5 w-full text-white h-12 rounded-md p-2'>Проверить</button>
                     </div>
-                </div>
+                </div> */}
                 {/* {All Products} */}
                 <div className='my-10'>
                     <div>
@@ -92,20 +106,51 @@ function Home() {
                             categories.map((el) => {
                                 return (
                                     <div className='my-10 ' key={el.id}>
-                                        <h1 className='text-[40px] pb-5'>{el.title}</h1>
+                                        <h1 className='text-[40px] pb-5'>{el.categoryName}</h1>
                                         <div className='grid gap-2.5 sm:gap-5 grid-cols-2 md:grid-cols-3 lg:grid-cols-4'>
                                             {products.filter((res) => res.categoryId === el.id).map((product) => (
-                                                <div key={product.id} className='bg-white z-1 rounded-lg shrink-0 max-w-95 w-full border border-gray-300 p-2 sm:p-5 '>
-                                                    <img src={product.image} alt={product.title} className='w-full h-40 sm:h-60 lg:h-65 object-cover rounded-md' />
-                                                    <h3 className='text-xl font-semibold line-clamp-1 mt-2'>{product.title}</h3>
+                                                <div key={product.id} onClick={() => setSelectedProduct(product)} className='bg-white z-1 rounded-lg shrink-0 max-w-95 w-full border border-gray-300 p-2 sm:p-5 cursor-pointer hover:border-[#FF7010]/60 transition-colors flex flex-col justify-between'>
+                                                    <div>
+                                                        <div className='relative'>
+                                                            <div className='absolute top-1.5 left-1.5 z-1'>
+                                                                <ProductBadges
+                                                                    compact
+                                                                    discount={product.discount}
+                                                                    isPopular={product.isPopular}
+                                                                    isSpicy={product.isSpicy}
+                                                                    isVegetarian={product.isVegetarian}
+                                                                />
+                                                            </div>
+                                                            {product.rating && (
+                                                                <span className='absolute bottom-1.5 right-1.5 z-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/90 border border-gray-200 text-xs font-semibold text-amber-500'>
+                                                                    <FiStar className='fill-amber-400 text-amber-400' />
+                                                                    {product.rating}
+                                                                </span>
+                                                            )}
+                                                            <LazyLoadImage src={product.productImg} alt={product.productName} effect="blur" wrapperClassName="w-full block" className='w-full h-40 sm:h-60 lg:h-65 object-contain rounded-md' />
+                                                        </div>
+                                                        <h3 className='text-lg sm:text-xl font-semibold line-clamp-1 mt-2'>{product.productName}</h3>
+                                                        {product.productDescription && (
+                                                            <p className='text-xs sm:text-sm text-gray-500 line-clamp-2 mt-1'>{product.productDescription}</p>
+                                                        )}
+                                                        {(product.weight || product.calories || product.size) && (
+                                                            <p className='text-[11px] sm:text-xs text-gray-400 mt-1.5'>
+                                                                {[
+                                                                    product.size && `Размер: ${product.size}`,
+                                                                    product.weight && `${product.weight} г`,
+                                                                    product.calories && `${product.calories} ккал`
+                                                                ].filter(Boolean).join(' • ')}
+                                                            </p>
+                                                        )}
+                                                    </div>
                                                     <div className='flex flex-col'>
-                                                        <div className='flex flex-col-reverse sm:flex-row h-full items-start sm:items-center justify-between gap-2 mt-5'>
+                                                        <div className='flex flex-col-reverse sm:flex-row h-full items-start sm:items-center justify-between gap-2 mt-4'>
 
-                                                            <div className='w-full'>
+                                                            <div className='w-full' onClick={(e) => e.stopPropagation()}>
                                                                 {
                                                                     cart.find((el) => el.id === product.id) ?
                                                                         (<div className='flex border-[#FF7010] w-full rounded-md'>
-                                                                            <button onClick={() => { addToCart(product.id); decrease(product.id); }} className='bg-[#FF7010] w-full cursor-pointer text-white sm:max-w-8.5 h-12 rounded rounded-r-none'>
+                                                                            <button onClick={() => decrease(product.id)} className='bg-[#FF7010] w-full cursor-pointer text-white sm:max-w-8.5 h-12 rounded rounded-r-none'>
                                                                                 -
                                                                             </button>
                                                                             <span className='bg-[#ffffff] cursor-pointer w-full text-[#FF7010] border sm:max-w-8.5 h-12 flex items-center justify-center'>
@@ -116,12 +161,12 @@ function Home() {
                                                                             </button>
                                                                         </div>)
                                                                         :
-                                                                        (<button onClick={() => addToCart(product.id)} className='bg-[#FF7010] w-full cursor-pointer text-white sm:max-w-27.5 h-12 rounded'>Add to Cart</button>)
+                                                                        (<button onClick={() => addToCart(product)} className='bg-[#FF7010] w-full cursor-pointer text-white sm:max-w-27.5 h-12 rounded'>Add to Cart</button>)
                                                                 }
 
                                                             </div>
 
-                                                            <p className='text-[#FF7010] text-lg whitespace-nowrap font-bold'>от {product.basePrice} ₽</p>
+                                                            <p className='text-[#FF7010] text-lg whitespace-nowrap font-bold'>от {product.price} ₽</p>
                                                         </div>
                                                     </div>
 
@@ -148,6 +193,7 @@ function Home() {
                     </p>
                 </div>
             </div>
+            <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
         </section>
     )
 }

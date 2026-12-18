@@ -1,23 +1,45 @@
 import axios from 'axios';
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react';
+
+const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
 
 function useGet(url) {
-
     const [data, setData] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
     useEffect(() => {
+        if (!url || !API_URL) return;
+
+        let cancelled = false;
         async function getData() {
+            setLoading(true);
+            setError(null);
             try {
-                let res = await axios(`https://693d1ae6f55f1be79301e90f.mockapi.io/${url}`);
-                setData(res.data);
+                const cleanPath = String(url).replace(/^\/+/, '');
+                const res = await axios.get(`${API_URL}/${cleanPath}`);
+                if (!cancelled) {
+                    setData(res.data);
+                }
             } catch (err) {
-                console.log(err);
+                if (!cancelled) {
+                    setError(err);
+                    console.error(err);
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         }
         getData();
+
+        return () => {
+            cancelled = true;
+        };
     }, [url]);
 
-  return { data }
+    return { data, loading, error };
 }
 
-export default useGet
+export default useGet;
